@@ -14,15 +14,15 @@
 * [Install](#install)
 * [Use](#use)
 * [API](#api)
-  * [`toEstree(tree[, options])`](#toestreetree-options)
-  * [`defaultHandlers`](#defaulthandlers)
   * [`ElementAttributeNameCase`](#elementattributenamecase)
   * [`Handle`](#handle)
   * [`Options`](#options)
   * [`Space`](#space)
   * [`State`](#state)
   * [`StylePropertyNameCase`](#stylepropertynamecase)
-* [Types](#types)
+  * [`defaultHandlers`](#defaulthandlers)
+  * [`toEstree(tree[, options])`](#toestreetree-options)
+* [Syntax tree](#syntax-tree)
 * [Compatibility](#compatibility)
 * [Security](#security)
 * [Related](#related)
@@ -31,10 +31,8 @@
 
 ## What is this?
 
-This package is a utility that takes a
-[hast][github-hast] (HTML)
-syntax tree as input and turns it into an
-[estree][github-estree] (JavaScript)
+This package is a utility that takes a [hast][github-hast] (HTML)
+syntax tree as input and turns it into an [estree][github-estree] (JavaScript)
 syntax tree (with a JSX extension).
 This package also supports embedded MDX nodes.
 
@@ -44,19 +42,20 @@ This project is useful when you want to embed HTML as JSX inside JS while
 working with syntax trees.
 This is used in [MDX][mdxjs].
 
+You can instead use
+[`hast-util-to-jsx-runtime`][github-hast-util-to-jsx-runtime]
+when you want to turn hast into elements of a JSX runtime
+(such as React or Preact)
+directly.
+
 ## Install
 
 This package is [ESM only][github-gist-esm].
-In Node.js (version 16+), install with [npm][npmjs-install]:
+In Node.js (version 16+),
+install with [npm][npmjs-install]:
 
 ```sh
 npm install hast-util-to-estree
-```
-
-In Deno with [`esm.sh`][esmsh]:
-
-```js
-import {toEstree} from 'https://esm.sh/hast-util-to-estree@3'
 ```
 
 In browsers with [`esm.sh`][esmsh]:
@@ -148,73 +147,17 @@ console.log(toJs(estree, {handlers: jsx}).value)
 
 ## API
 
-This package exports the identifiers [`defaultHandlers`][api-default-handlers]
-and [`toEstree`][api-to-estree].
+This package exports the identifiers
+[`defaultHandlers`][api-default-handlers] and
+[`toEstree`][api-to-estree].
 There is no default export.
-
-### `toEstree(tree[, options])`
-
-Transform a hast tree (with embedded MDX nodes) into an estree (with JSX
-nodes).
-
-##### Notes
-
-###### Comments
-
-Comments are attached to the tree in their neighbouring nodes (`recast`,
-`babel` style) and also added as a `comments` array on the program node
-(`espree` style).
-You may have to do `program.comments = undefined` for certain compilers.
-
-###### Frameworks
-
-There are differences between what JSX frameworks accept, such as whether they
-accept `class` or `className`, or `background-color` or `backgroundColor`.
-
-For JSX components written in MDX, the author has to be aware of this
-difference and write code accordingly.
-For hast elements transformed by this project, this will be handled through
-options.
-
-| Framework | `elementAttributeNameCase` | `stylePropertyNameCase` |
-| --------- | -------------------------- | ----------------------- |
-| Preact    | `'html'`                   | `'dom'`                 |
-| React     | `'react'`                  | `'dom'`                 |
-| Solid     | `'html'`                   | `'css'`                 |
-| Vue       | `'html'`                   | `'dom'`                 |
-
-###### Parameters
-
-* `tree` ([`HastNode`][github-hast-nodes])
-  — hast tree
-* `options` ([`Options`][api-options], optional)
-  — configuration
-
-###### Returns
-
-estree program node ([`Program`][github-estree-program]).
-
-The program’s last child in `body` is most likely an `ExpressionStatement`,
-whose expression is a `JSXFragment` or a `JSXElement`.
-
-Typically, there is only one node in `body`, however, this utility also supports
-embedded MDX nodes in the HTML
-(when [`mdast-util-mdx`][github-mdast-util-mdx] is used with mdast to parse
-markdown before passing its nodes through to hast).
-When MDX ESM import/exports are used, those nodes are added before the fragment
-or element in body.
-
-There aren’t many great estree serializers out there that support JSX.
-To do that, you can use [`estree-util-to-js`][github-estree-util-to-js].
-Or, use [`estree-util-build-jsx`][github-estree-util-build-jsx]
-to turn JSX into function calls,
-and then serialize with whatever (`astring`, `escodegen`).
-
-### `defaultHandlers`
-
-Default handlers for elements (`Record<string, Handle>`).
-
-Each key is a node type, each value is a [`Handle`][api-handle].
+It exports the additional [TypeScript][] types
+[`ElementAttributeNameCase`][api-element-attribute-name-case],
+[`Handle`][api-handle],
+[`Options`][api-options],
+[`Space`][api-space],
+[`State`][api-state], and
+[`StylePropertyNameCase`][api-style-property-name-case].
 
 ### `ElementAttributeNameCase`
 
@@ -242,7 +185,7 @@ Turn a hast node into an estree node (TypeScript type).
 
 ###### Returns
 
-JSX child (`JsxChild`, optional).
+estree JSX child (`EstreeJsxChild`, optional).
 
 You can also add more results to `state.esm` and `state.comments`.
 
@@ -253,23 +196,26 @@ Configuration (TypeScript type).
 ###### Fields
 
 * `elementAttributeNameCase`
-  ([`ElementAttributeNameCase`][api-element-attribute-name-case], default:
-  `'react'`)
-  — specify casing to use for attribute names; this casing is used for hast
-  elements, not for embedded MDX JSX nodes (components that someone authored
-  manually)
-* `handlers` (`Record<string, Handle>`, optional)
+  ([`ElementAttributeNameCase`][api-element-attribute-name-case],
+  default: `'react'`)
+  — specify casing to use for attribute names;
+  this casing is used for hast elements,
+  not for embedded MDX JSX nodes
+  (components that someone authored manually)
+* `handlers` ([`Record<string, Handle>`][api-handle], optional)
   — custom handlers
 * `space` ([`Space`][api-space], default: `'html'`)
-  — which space the document is in; when an `<svg>` element is found in the
-  HTML space, this package already automatically switches to and from the SVG
-  space when entering and exiting it
+  — which space the document is in;
+  when an `<svg>` element is found in the HTML space,
+  this package already automatically switches to and from the SVG space when
+  entering and exiting it
 * `stylePropertyNameCase`
   ([`StylePropertyNameCase`][api-style-property-name-case],
   default: `'dom'`)
-  — specify casing to use for property names in `style` objects; this casing
-  is used for hast elements, not for embedded MDX JSX nodes (components that
-  someone authored manually)
+  — specify casing to use for property names in `style` objects;
+  this casing is used for hast elements,
+  not for embedded MDX JSX nodes
+  (components that someone authored manually)
 * `tableCellAlignToStyle` (`boolean`, default: `true`)
   — turn obsolete `align` props on `td` and `th` into CSS `style` props
 
@@ -289,14 +235,14 @@ Info passed around about the current state (TypeScript type).
 
 ###### Fields
 
-* `all` (`(node: HastParent) => EstreeJsxChild | undefined`)
+* `all` (`(parent: HastParent) => Array<EstreeJsxChild>`)
   — transform children of a hast parent to estree
 * `comments` (`Array<EstreeComment>`)
   — list of estree comments
 * `createJsxAttributeName` (`(name: string) => EstreeJsxAttributeName`)
   — create a JSX attribute name
 * `createJsxElementName` (`(name: string) => EstreeJsxElementName`)
-  — create a JSX attribute name
+  — create a JSX element name
 * `elementAttributeNameCase`
   ([`ElementAttributeNameCase`][api-element-attribute-name-case])
   — casing to use for attribute names
@@ -305,15 +251,16 @@ Info passed around about the current state (TypeScript type).
 * `handle` (`(node: HastNode) => EstreeJsxChild | undefined`)
   — transform a hast node to estree
 * `inherit` (`(from: HastNode, to: EstreeNode) => undefined`)
-  — take positional info and data from `from` (use `patch` if you don’t want
-  data)
+  — take positional info and data from `from`
+  (use `patch` if you don’t want data)
 * `patch` (`(from: HastNode, to: EstreeNode) => undefined`)
-  — take positional info from `from` (use `inherit` if you also want data)
+  — take positional info from `from`
+  (use `inherit` if you also want data)
 * `schema` ([`Schema`][github-property-information-schema])
   — current schema
 * `stylePropertyNameCase`
   ([`StylePropertyNameCase`][api-style-property-name-case])
-  — casing for property names in `style` objects
+  — casing to use for property names in `style` objects
 * `tableCellAlignToStyle` (`boolean`)
   — turn obsolete `align` props on `td` and `th` into CSS `style` props
 
@@ -330,23 +277,94 @@ DOM casing is for example `backgroundColor` and `WebkitLineClamp`.
 type StylePropertyNameCase = 'css' | 'dom'
 ```
 
-## Types
+### `defaultHandlers`
 
-This package is fully typed with [TypeScript][].
-It exports the additional types
-[`ElementAttributeNameCase`][api-element-attribute-name-case],
-[`Handle`][api-handle], [`Options`][api-options],
-[`Space`][api-space], [`State`][api-state], and
-[`StylePropertyNameCase`][api-style-property-name-case].
+Default handlers ([`Record<string, Handle>`][api-handle]).
+
+Each key is a node type,
+each value is a [`Handle`][api-handle].
+
+### `toEstree(tree[, options])`
+
+Transform a hast tree (with embedded MDX nodes) into an estree
+(with JSX nodes).
+
+##### Notes
+
+###### Comments
+
+Comments are attached to the tree in their neighbouring nodes
+(`recast`, `babel` style)
+and also added as a `comments` array on the program node
+(`espree` style).
+You may have to do `program.comments = undefined` for certain compilers.
+
+###### Frameworks
+
+There are differences between what JSX frameworks accept,
+such as whether they accept `class` or `className`,
+or `background-color` or `backgroundColor`.
+
+For JSX components written in MDX,
+the author has to be aware of this difference and write code accordingly.
+For hast elements transformed by this project,
+this will be handled through options.
+
+| Framework | `elementAttributeNameCase` | `stylePropertyNameCase` |
+| --------- | -------------------------- | ----------------------- |
+| Preact    | `'html'`                   | `'dom'`                 |
+| React     | `'react'`                  | `'dom'`                 |
+| Solid     | `'html'`                   | `'css'`                 |
+| Vue       | `'html'`                   | `'dom'`                 |
+
+###### Parameters
+
+* `tree` ([`HastNode`][github-hast-nodes])
+  — hast tree
+* `options` ([`Options`][api-options], optional)
+  — configuration
+
+###### Returns
+
+estree program node ([`Program`][github-estree-program]).
+
+The program’s last child in `body` is most likely an `ExpressionStatement`,
+whose expression is a `JSXFragment` or a `JSXElement`.
+
+Typically,
+there is only one node in `body`,
+however,
+this utility also supports embedded MDX nodes in the HTML
+(when [`mdast-util-mdx`][github-mdast-util-mdx] is used with mdast to parse
+markdown before passing its nodes through to hast).
+When MDX ESM import/exports are used,
+those nodes are added before the fragment or element in body.
+
+There aren’t many great estree serializers out there that support JSX.
+To do that,
+you can use [`estree-util-to-js`][github-estree-util-to-js].
+Or,
+use [`estree-util-build-jsx`][github-estree-util-build-jsx]
+to turn JSX into function calls,
+and then serialize with whatever (`astring`, `escodegen`).
+
+## Syntax tree
+
+The input syntax tree is [hast][github-hast],
+optionally with the MDX nodes from
+[`mdast-util-mdx`][github-mdast-util-mdx].
+The output syntax tree is [estree][github-estree]
+with [JSX][github-jsx-ast].
 
 ## Compatibility
 
 Projects maintained by the unified collective are compatible with maintained
 versions of Node.js.
 
-When we cut a new major release, we drop support for unmaintained versions of
-Node.
-This means we try to keep the current release line, `hast-util-to-estree@^3`,
+When we cut a new major release,
+we drop support for unmaintained versions of Node.
+This means we try to keep the current release line,
+`hast-util-to-estree@3`,
 compatible with Node.js 16.
 
 ## Security
@@ -354,24 +372,35 @@ compatible with Node.js 16.
 You’re working with JavaScript.
 It’s not safe.
 
+The values in the hast tree end up in the generated JavaScript,
+and the JavaScript in embedded MDX nodes (expressions, ESM) is passed through
+as is.
+Running the result of untrusted input can therefore run arbitrary code.
+
 ## Related
 
 * [`estree-util-build-jsx`][github-estree-util-build-jsx]
   — transform JSX to function calls
+* [`estree-util-to-js`][github-estree-util-to-js]
+  — serialize estree as JavaScript
+* [`hast-util-to-jsx-runtime`][github-hast-util-to-jsx-runtime]
+  — turn hast into JSX runtime elements
 * [`hastscript`][github-hastscript]
   — hyperscript compatible interface for creating nodes
-* [`hast-util-from-dom`](https://github.com/syntax-tree/hast-util-from-dom)
-  — transform a DOM tree to hast
 
 ## Contribute
 
-See [`contributing.md`][health-contributing] in [`syntax-tree/.github`][health]
+See
+[`contributing.md`][health-contributing]
+in
+[`syntax-tree/.github`][health]
 for ways to get started.
 See [`support.md`][health-support] for ways to get help.
 
 This project has a [code of conduct][health-coc].
-By interacting with this repository, organization, or community you agree to
-abide by its terms.
+By interacting with this repository,
+organization,
+or community you agree to abide by its terms.
 
 ## License
 
@@ -419,7 +448,7 @@ abide by its terms.
 
 [github-estree-program]: https://github.com/estree/estree/blob/master/es5.md#programs
 
-[github-estree-util-build-jsx]: https://github.com/wooorm/estree-util-build-jsx
+[github-estree-util-build-jsx]: https://github.com/syntax-tree/estree-util-build-jsx
 
 [github-estree-util-to-js]: https://github.com/syntax-tree/estree-util-to-js
 
@@ -429,7 +458,11 @@ abide by its terms.
 
 [github-hast-nodes]: https://github.com/syntax-tree/hast#nodes
 
+[github-hast-util-to-jsx-runtime]: https://github.com/syntax-tree/hast-util-to-jsx-runtime
+
 [github-hastscript]: https://github.com/syntax-tree/hastscript
+
+[github-jsx-ast]: https://github.com/react/jsx/blob/main/AST.md
 
 [github-mdast-util-mdx]: https://github.com/syntax-tree/mdast-util-mdx
 
