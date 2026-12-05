@@ -20,6 +20,7 @@ const xoConfig = [
       'no-shadow': 'off',
       'prefer-arrow-callback': 'off',
       'prefer-object-spread': 'off',
+      'regexp/prefer-named-capture-group': 'off',
       'require-unicode-regexp': 'off',
       'unicorn/consistent-boolean-name': 'off',
       'unicorn/logical-assignment-operators': 'off',

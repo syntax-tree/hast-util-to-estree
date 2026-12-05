@@ -903,6 +903,71 @@ test('toEstree', async function (t) {
       )
     }
   )
+
+  await t.test(
+    'should support cased properties and css variables (dom)',
+    async function () {
+      assert.equal(
+        toJs(
+          toEstree(
+            h('h1', {
+              style:
+                '--fgColor: red; Background-Color: var(--fgColor); -Ms-Transition: unset'
+            })
+          ),
+          {handlers: jsx}
+        ).value,
+        '<h1 style={{\n  "--fgColor": "red",\n  backgroundColor: "var(--fgColor)",\n  msTransition: "unset"\n}} />;\n'
+      )
+    }
+  )
+
+  await t.test(
+    'should support cased properties and css variables (css)',
+    async function () {
+      assert.equal(
+        toJs(
+          toEstree(
+            h('h1', {
+              style:
+                '--fgColor: red; Background-Color: var(--fgColor); -Ms-Transition: unset'
+            }),
+            {stylePropertyNameCase: 'css'}
+          ),
+          {handlers: jsx}
+        ).value,
+        '<h1 style={{\n  "--fgColor": "red",\n  "background-color": "var(--fgColor)",\n  "-ms-transition": "unset"\n}} />;\n'
+      )
+    }
+  )
+
+  await t.test(
+    'should support css variables in style objects (css)',
+    async function () {
+      assert.equal(
+        toJs(
+          toEstree(
+            {
+              type: 'element',
+              tagName: 'h1',
+              properties: {
+                // @ts-expect-error: check how the runtime handles `style` as an object.
+                style: {
+                  msTransition: 'unset',
+                  '--fgColor': 'red',
+                  backgroundColor: 'var(--fgColor)'
+                }
+              },
+              children: []
+            },
+            {stylePropertyNameCase: 'css'}
+          ),
+          {handlers: jsx}
+        ).value,
+        '<h1 style={{\n  "-ms-transition": "unset",\n  "--fgColor": "red",\n  "background-color": "var(--fgColor)"\n}} />;\n'
+      )
+    }
+  )
 })
 
 test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (t) {
