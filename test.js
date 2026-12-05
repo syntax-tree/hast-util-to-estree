@@ -42,7 +42,7 @@ test('toEstree', async function (t) {
         // @ts-expect-error: check how the runtime handles a non-node.
         {}
       )
-    }, /Cannot handle value `\[object Object]`/)
+    }, /Cannot handle value `\[object Object\]`/)
   })
 
   await t.test('should crash on an unknown node', async function () {
@@ -310,8 +310,8 @@ test('toEstree', async function (t) {
           type: 'element',
           tagName: 'a',
           properties: {
+            // @ts-expect-error: check how the runtime handles `style` as an object.
             style: {
-              // @ts-expect-error: check how the runtime handles `style` as an object.
               WebkitBoxShadow: '0 0 1px 0 tomato',
               msBoxShadow: '0 0 1px 0 tomato',
               boxShadow: '0 0 1px 0 tomato'
@@ -451,6 +451,7 @@ test('toEstree', async function (t) {
       toEstree({
         type: 'element',
         tagName: 'x',
+        // @ts-expect-error: check how the runtime handles `null` for a known property.
         properties: {y: null},
         children: []
       }),
@@ -475,7 +476,8 @@ test('toEstree', async function (t) {
       toEstree({
         type: 'element',
         tagName: 'x',
-        properties: {y: Number.NaN},
+        // @ts-expect-error: check how the runtime handles `NaN` for a known property.
+        properties: {y: NaN},
         children: []
       }),
       acornClean(acornParse('<x/>'))
@@ -487,6 +489,7 @@ test('toEstree', async function (t) {
       toEstree({
         type: 'element',
         tagName: 'x',
+        // @ts-expect-error: check how the runtime handles a falsey number for a boolean.
         properties: {allowFullScreen: 0},
         children: []
       }),
@@ -906,7 +909,7 @@ test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (
   await t.test(
     'should transform an MDX.js expression (text)',
     async function () {
-      assert.deepEqual(
+      assert.equal(
         transform('## Hello, {props}!'),
         '<><h2>{"Hello, "}{props}{"!"}</h2></>;\n'
       )
@@ -916,14 +919,14 @@ test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (
   await t.test(
     'should transform an MDX.js expression (flow)',
     async function () {
-      assert.deepEqual(transform('{1 + 1}'), '<>{1 + 1}</>;\n')
+      assert.equal(transform('{1 + 1}'), '<>{1 + 1}</>;\n')
     }
   )
 
   await t.test(
     'should transform an empty MDX.js expression',
     async function () {
-      assert.deepEqual(
+      assert.equal(
         transform('## Hello, {/* x */}!'),
         '<><h2>{"Hello, "}{}{"!"}</h2></>;\n'
       )
@@ -933,14 +936,14 @@ test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (
   await t.test(
     'should transform comments in an MDX expression',
     async function () {
-      assert.deepEqual(transform('{a + /* 1 */ 2}'), '<>{a + 2}</>;\n')
+      assert.equal(transform('{a + /* 1 */ 2}'), '<>{a + 2}</>;\n')
     }
   )
 
   await t.test(
     'should transform a void MDX.js JSX element (text)',
     async function () {
-      assert.deepEqual(
+      assert.equal(
         transform('## Hello, <x />'),
         '<><h2>{"Hello, "}<x /></h2></>;\n'
       )
@@ -950,7 +953,7 @@ test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (
   await t.test(
     'should transform boolean and literal attributes on JSX elements',
     async function () {
-      assert.deepEqual(
+      assert.equal(
         transform('## Hello, <x y z="a" />'),
         '<><h2>{"Hello, "}<x y z="a" /></h2></>;\n'
       )
@@ -960,7 +963,7 @@ test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (
   await t.test(
     'should transform attribute value expressions on JSX elements',
     async function () {
-      assert.deepEqual(
+      assert.equal(
         transform('## Hello, <x y={1 + 1} />'),
         '<><h2>{"Hello, "}<x y={1 + 1} /></h2></>;\n'
       )
@@ -979,7 +982,7 @@ test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (
   await t.test(
     'should transform comments in an MDX attribute value expression',
     async function () {
-      assert.deepEqual(
+      assert.equal(
         transform('<a b={1 + /* 1 */ 2} />'),
         '<><a b={1 + 2} /></>;\n'
       )
@@ -989,7 +992,7 @@ test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (
   await t.test(
     'should transform object attribute value expressions',
     async function () {
-      assert.deepEqual(
+      assert.equal(
         transform('<x style={{color: "red"}} />'),
         '<><x style={{\n  color: "red"\n}} /></>;\n'
       )
@@ -999,7 +1002,7 @@ test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (
   await t.test(
     'should transform attribute value expressions w/o estrees',
     async function () {
-      assert.deepEqual(
+      assert.equal(
         transform('## Hello, <x a={b} />', true),
         '<><h2>{"Hello, "}<x a={} /></h2></>;\n'
       )
@@ -1009,7 +1012,7 @@ test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (
   await t.test(
     'should transform attribute expressions on JSX elements',
     async function () {
-      assert.deepEqual(
+      assert.equal(
         transform('## Hello, <x {...props} />'),
         '<><h2>{"Hello, "}<x {...props} /></h2></>;\n'
       )
@@ -1019,7 +1022,7 @@ test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (
   await t.test(
     'should transform comments in an MDX attribute expressions',
     async function () {
-      assert.deepEqual(
+      assert.equal(
         transform('<a {...{c: /* 1 */ 1, d: 2 /* 2 */}} />'),
         '<><a {...{\n  /*2*/\n  c: 1,\n  d: 2\n}} /></>;\n'
       )
@@ -1029,7 +1032,7 @@ test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (
   await t.test(
     'should transform attribute expressions w/o estrees',
     async function () {
-      assert.deepEqual(
+      assert.equal(
         transform('## Hello, <x {...props} />', true),
         '<><h2>{"Hello, "}<x {...{}} /></h2></>;\n'
       )
@@ -1037,21 +1040,21 @@ test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (
   )
 
   await t.test('should support member names', async function () {
-    assert.deepEqual(
+    assert.equal(
       transform('<a.b.c d>e</a.b.c>'),
       '<><p><a.b.c d>{"e"}</a.b.c></p></>;\n'
     )
   })
 
   await t.test('should support namespace names', async function () {
-    assert.deepEqual(
+    assert.equal(
       transform('<a:b d>e</a:b>'),
       '<><p><a:b d>{"e"}</a:b></p></>;\n'
     )
   })
 
   await t.test('should support namespace attribute names', async function () {
-    assert.deepEqual(
+    assert.equal(
       transform('<x xml:lang="en" />'),
       '<><x xml:lang="en" /></>;\n'
     )
@@ -1060,7 +1063,7 @@ test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (
   await t.test(
     'should transform children in MDX.js elements',
     async function () {
-      assert.deepEqual(
+      assert.equal(
         transform('<x>\n  - y\n</x>'),
         '<><x><ul>{"\\n"}<li>{"y"}</li>{"\\n"}</ul></x></>;\n'
       )
@@ -1068,14 +1071,14 @@ test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (
   )
 
   await t.test('should transform MDX.js JSX fragments', async function () {
-    assert.deepEqual(
+    assert.equal(
       transform('## Hello, <>{props}</>!'),
       '<><h2>{"Hello, "}<>{props}</>{"!"}</h2></>;\n'
     )
   })
 
   await t.test('should transform MDX.js ESM', async function () {
-    assert.deepEqual(
+    assert.equal(
       transform(
         'import x from "y"\nexport const name = "World"\n\n## Hello, {name}!'
       ),
@@ -1084,7 +1087,7 @@ test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (
   })
 
   await t.test('should transform comments in MDX.js ESM', async function () {
-    assert.deepEqual(
+    assert.equal(
       transform(
         'import /* 1 */ name /* 2 */ from /* 3 */ "a" /* 4 */\n\n\n## Hello, {name}!'
       ),
@@ -1093,14 +1096,14 @@ test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (
   })
 
   await t.test('should transform *just* MDX.js ESM', async function () {
-    assert.deepEqual(
+    assert.equal(
       transform('import x from "y"\nexport const name = "World"'),
       'import x from "y";\nexport const name = "World";\n<></>;\n'
     )
   })
 
   await t.test('should transform ESM w/o estrees', async function () {
-    assert.deepEqual(
+    assert.equal(
       transform(
         'import x from "y"\nexport const name = "World"\n\n## Hello, {name}!',
         true
@@ -1110,20 +1113,20 @@ test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (
   })
 
   await t.test('should support svg', async function () {
-    assert.deepEqual(
+    assert.equal(
       transform('<svg viewBox="0 0 1 1"><rect /></svg>'),
       '<><svg viewBox="0 0 1 1"><rect /></svg></>;\n'
     )
   })
 
   await t.test('should support an empty document', async function () {
-    assert.deepEqual(transform(''), '<></>;\n')
+    assert.equal(transform(''), '<></>;\n')
   })
 
   await t.test(
     'should ignore initial and trailing whitespace in a root',
     async function () {
-      assert.deepEqual(
+      assert.equal(
         toJs(
           toEstree({
             type: 'root',
@@ -1143,6 +1146,8 @@ test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (
   )
 
   /**
+   * Transform MDX to JavaScript.
+   *
    * @param {string} value
    *   MDX.
    * @param {boolean} [clean=false]
@@ -1165,7 +1170,10 @@ test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (
     return toJs(program, {handlers: jsx}).value
 
     /**
+     * Remove estrees.
+     *
      * @param {HastNodes | MdxJsxAttribute | MdxJsxAttributeValueExpression | MdxJsxExpressionAttribute} node
+     *   Node.
      */
     function hastClean(node) {
       let index = -1
@@ -1186,7 +1194,12 @@ test('integration (micromark-extension-mdxjs, mdast-util-mdx)', async function (
 })
 
 /**
+ * Clean a tree from acorn.
+ *
  * @param {Program} node
+ *   Program.
+ * @returns {Program}
+ *   Clean program.
  */
 function acornClean(node) {
   node.sourceType = 'module'
@@ -1195,7 +1208,12 @@ function acornClean(node) {
 
   return structuredClone(node)
 
-  /** @param {Node} node */
+  /**
+   * Clean a node.
+   *
+   * @param {Node} node
+   *   Node.
+   */
   function enter(node) {
     // @ts-expect-error: custom field added by esast.
     delete node.position
@@ -1211,6 +1229,8 @@ function acornClean(node) {
 }
 
 /**
+ * Parse JavaScript.
+ *
  * @param {string} value
  *   JavaScript module.
  * @returns {Program}
