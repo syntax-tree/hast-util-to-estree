@@ -631,6 +631,39 @@ test('toEstree', async function (t) {
   )
 
   await t.test(
+    'should ignore whitespace between table elements',
+    async function () {
+      assert.equal(
+        toJs(
+          toEstree(
+            h('table', [
+              '\n  ',
+              h('tbody', [
+                '\n    ',
+                h('tr', ['\n      ', h('td', ' a '), '\n    ']),
+                '\n  '
+              ]),
+              '\n'
+            ])
+          ),
+          {handlers: jsx}
+        ).value,
+        '<table><tbody><tr><td>{" a "}</td></tr></tbody></table>;\n'
+      )
+    }
+  )
+
+  await t.test(
+    'should not ignore other text between table elements',
+    async function () {
+      assert.equal(
+        toJs(toEstree(h('tr', [' a ', h('td')])), {handlers: jsx}).value,
+        '<tr>{" a "}<td /></tr>;\n'
+      )
+    }
+  )
+
+  await t.test(
     'should ignore text line endings between table elements',
     async function () {
       assert.deepEqual(
